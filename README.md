@@ -1,190 +1,367 @@
-# APKScope
+APKScope
 
-**Offline Android APK Static Security Assessment Toolkit**
+Offline Android APK security assessment and malware-triage toolkit
 
-APKScope is a small, explainable Python tool for reviewing Android APK files for common security indicators. It works locally: it opens an APK as an archive, reads the manifest and selected packaged text files, applies transparent security rules, and produces a report that a human reviewer can understand.
+APKScope is a small, explainable Python tool for reviewing Android APK files locally. It reads the APK as an archive, inspects the manifest and selected packaged files, applies transparent security rules, and produces reports that a human reviewer can understand.
 
-This project was built for ethical-hacking practice and mobile application security learning. APKScope does not install or execute APKs, connect to an Android device, scan live applications, or upload files to an online service.
+The project is designed for Android-security learning, developer checks, and authorized local analysis. APKScope does not install or execute an APK, connect to an Android device, upload files to a cloud service, or contact an online reputation database.
 
-> APKScope is an educational static-analysis tool. Its findings are indicators that need manual verification, not proof that an application is exploitable or unsafe.
 
-## Why this project exists
+APKScope is a static-analysis and malware-triage tool. Its results are indicators that need manual verification. A low score does not prove that an APK is safe, and a high score does not prove that it is malware.
 
-Many beginner security tools only print a warning and leave the user guessing about what happened. APKScope takes a more useful approach: every result has a rule ID, severity, confidence, evidence, explanation, and remediation advice.
+What APKScope checks
 
-The project is intentionally written in a straightforward style. The goal is not to hide the analysis behind a large framework. The goal is to make the rules easy to read, test, discuss, and improve.
+The current release can review:
 
-## What APKScope checks
+•
+exported activities, services, receivers, and providers without an obvious permission;
 
-The current release reviews the following areas:
+•
+android:debuggable="true";
 
-- exported Android activities, services, receivers, and providers without an obvious permission;
-- `android:debuggable="true"`;
-- `android:allowBackup="true"`;
-- `android:usesCleartextTraffic="true"`;
-- selected sensitive or dangerous permissions;
-- URL-like strings in packaged text files;
-- credential-like assignments in packaged text files;
-- APK SHA-256, archive size information, package name, version, and file inventory.
+•
+android:allowBackup="true";
 
-A result is deliberately phrased as an indicator. For example, an exported activity may be intentionally public, and a URL in an asset file may not be a secret. The report tells the reviewer what to verify instead of presenting every match as a confirmed vulnerability.
+•
+android:usesCleartextTraffic="true";
 
-## Example finding
+•
+selected sensitive and dangerous permissions;
 
-```text
-[HIGH] APK-MANIFEST-001 Exported component without declared permission
-Confidence: medium
-Evidence: activity .AdminActivity
-Why it matters: Another application may be able to reach this exported component without the component declaring a permission.
-Remediation: Set android:exported="false" when external access is not required, or protect the component with an appropriate permission.
-```
+•
+URL-like strings and credential-like assignments in packaged text files;
 
-## Features
+•
+common binary Android XML manifests;
 
-- Local-only APK inspection
-- Human-readable rule definitions
-- Stable rule IDs such as `APK-MANIFEST-001`
-- Severity and confidence on every finding
-- Evidence and remediation guidance
-- SHA-256 hash of the analyzed APK
-- Binary AndroidManifest.xml parsing for common real APKs
-- APK signing-file inventory, DEX inventory, and native-library inventory
-- Network security configuration reference detection
-- ZIP entry, size, path, and compression-ratio safety checks
-- Terminal output
-- JSON reports for automation
-- Markdown reports for documentation
-- Escaped HTML reports for sharing and review
-- SARIF 2.1.0 output for security-tooling workflows
-- Synthetic APK fixture generation
-- Unit and integration tests
-- Ruff linting
-- GitHub Actions CI
-- Offline malware-triage score with transparent local signatures
-- Suspicious permission, persistence, spyware, shell, and dynamic-loading indicators
-- No AI, no external API, and no live target scanning
+•
+APK SHA-256, archive size, package name, version, and file inventory;
 
-## Installation
+•
+signing-related files inside META-INF/;
+
+•
+DEX files and native .so libraries;
+
+•
+references to a network-security configuration;
+
+•
+suspicious archive paths and unusual compression ratios.
+
+Every security finding includes a stable rule ID, severity, confidence, evidence, explanation, and remediation guidance. The wording is intentionally cautious because a static indicator is not automatically a confirmed vulnerability.
+
+Malware triage
+
+APKScope includes an offline heuristic triage score from 0 to 100. The score helps decide which authorized APKs deserve deeper manual analysis.
+
+The triage layer looks for signals such as:
+
+•
+high-risk permissions, including SMS, microphone, camera, location, overlay, and package-install permissions;
+
+•
+boot-persistence indicators;
+
+•
+accessibility-service indicators;
+
+•
+shell or process-execution strings;
+
+•
+dynamic code-loading indicators such as DexClassLoader;
+
+•
+native libraries;
+
+•
+multiple independent suspicious signals;
+
+•
+risky combinations such as a debuggable application that allows cleartext traffic.
+
+The result is grouped into one of these categories:
+
+•
+no-obvious-indicators — no configured heuristic matched;
+
+•
+low-risk — one or more weak indicators were found;
+
+•
+suspicious — multiple or stronger indicators need review;
+
+•
+high-risk — several strong indicators deserve deeper analysis.
+
+This is deliberately not marketed as a full antivirus. APKScope does not guarantee that an APK is safe and does not claim to detect every threat.
+
+Features
+
+•
+Offline, local-only APK inspection
+
+•
+Dependency-free binary Android XML parsing for common manifests
+
+•
+Explainable security rules with stable rule IDs
+
+•
+Severity, confidence, evidence, and remediation for findings
+
+•
+Offline malware-triage scoring with transparent local signatures
+
+•
+ZIP entry, size, path, and compression-ratio safety checks
+
+•
+Terminal output
+
+•
+JSON reports for automation
+
+•
+Markdown reports for documentation
+
+•
+Escaped HTML reports for local review
+
+•
+SARIF 2.1.0 output for security-tooling workflows
+
+•
+Synthetic APK fixture generation
+
+•
+Unit and integration tests
+
+•
+Ruff linting
+
+•
+GitHub Actions CI
+
+•
+No AI, no external API, and no live target scanning
+
+Installation
 
 APKScope requires Python 3.11 or newer.
 
-```bash
-git clone https://github.com/Almabkhan/apkscope.git
-cd apkscope
+Bash
+
+
+git clone https://github.com/Almabkhan/APKScope.git
+cd APKScope
 
 python -m venv .venv
 source .venv/bin/activate       # Windows: .venv\\Scripts\\activate
 pip install -e '.[dev]'
-```
 
-## Quick start
 
-Create a tiny synthetic APK for local testing:
 
-```bash
+Quick start
+
+Create a small synthetic APK for local testing:
+
+Bash
+
+
 apkscope create-fixture --output /tmp/sample.apk
-```
+
+
 
 Scan it in the terminal:
 
-```bash
+Bash
+
+
 apkscope scan /tmp/sample.apk --format text
-```
+
+
 
 Create a JSON report:
 
-```bash
+Bash
+
+
 apkscope scan /tmp/sample.apk \\
   --format json \\
   --output reports/sample.json
-```
+
+
+
+Create a Markdown report:
+
+Bash
+
+
+apkscope scan /tmp/sample.apk \\
+  --format markdown \\
+  --output reports/sample.md
+
+
 
 Create an HTML report:
 
-```bash
+Bash
+
+
 apkscope scan /tmp/sample.apk \\
   --format html \\
   --output reports/sample.html
-```
 
-Create a SARIF report for a code-scanning style workflow:
 
-```bash
+
+Create a SARIF report:
+
+Bash
+
+
 apkscope scan /tmp/sample.apk \\
   --format sarif \\
   --output reports/sample.sarif
-```
 
-The HTML report is designed for local review. It escapes values before placing them in the document and clearly states that the results require human verification.
 
-## Malware triage (not antivirus)
 
-APKScope also provides an offline heuristic triage score. It looks for combinations such as high-risk permissions, boot persistence, accessibility or shell-related strings, dynamic code loading indicators, native code, and risky release configuration. Results are grouped as `no-obvious-indicators`, `low-risk`, `suspicious`, or `high-risk`.
+The scanner reads the APK locally. The scan itself does not require Wi-Fi or mobile data after installation and dependencies are already available.
 
-This is deliberately not marketed as an antivirus. A low score does not prove that an APK is safe, and a high score does not prove that it is malware. The score is a fast way to decide which authorized APKs deserve deeper manual analysis.
+Example terminal output
 
-## Test and quality checks
+Plain Text
+
+
+Package: com.example.training
+APK SHA-256: <sha256>
+Findings: 9
+Threat triage: low-risk (10/100)
+[HIGH] APK-MANIFEST-001 Exported component without declared permission | activity .AdminActivity
+[MEDIUM] APK-NETWORK-001 Cleartext traffic is allowed | application android:usesCleartextTraffic="true"
+[INFO] APK-DEX-001 DEX bytecode is packaged | classes.dex
+
+
+
+Project structure
+
+Plain Text
+
+
+APKScope/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  tests and linting on GitHub Actions
+├── docs/
+│   ├── architecture.md            data flow and design decisions
+│   ├── detection-rules.md          rule meanings and limitations
+│   ├── ethical-use.md              authorized-use guidance
+│   └── malware-triage.md           triage scope and limitations
+├── src/
+│   └── apkscope/
+│       ├── __init__.py
+│       ├── __main__.py
+│       ├── binaryxml.py             binary Android XML parser
+│       ├── cli.py                   command-line interface
+│       ├── loader.py                safe APK and manifest inspection
+│       ├── models.py                application and finding data models
+│       ├── triage.py                offline malware-triage scoring
+│       ├── reports/
+│       │   ├── __init__.py
+│       │   └── render.py             text, JSON, Markdown, HTML, and SARIF output
+│       └── rules/
+│           ├── __init__.py
+│           └── checks.py             explainable security rules
+├── tests/
+│   ├── fixtures/
+│   │   └── README.md
+│   └── test_apkscope.py
+├── .gitignore
+├── CHANGELOG.md
+├── LICENSE
+├── pyproject.toml
+├── README.md
+└── SECURITY.md
+
+
+
+Tests and quality checks
 
 Run the test suite:
 
-```bash
-pytest
-```
+Bash
+
+
+pytest -q
+
+
 
 Run the linter:
 
-```bash
+Bash
+
+
 ruff check .
-```
 
-The tests use a synthetic APK generated during the test run. No real application, private APK, or real credential is stored in this repository.
 
-## Project structure
 
-```text
-apkscope/
-├── src/apkscope/
-│   ├── cli.py                    command-line interface
-│   ├── loader.py                 safe APK and manifest inspection
-│   ├── models.py                 application and finding data models
-│   ├── rules/checks.py           explainable security rules
-│   └── reports/render.py         text, JSON, Markdown, HTML, and SARIF output
-├── tests/                        regression and integration tests
-├── docs/
-│   ├── architecture.md          data flow and design decisions
-│   ├── detection-rules.md        rule meanings and limitations
-│   └── ethical-use.md            authorized-use guidance
-├── pyproject.toml                packaging and development tools
-├── SECURITY.md                   security and responsible-use policy
-└── .github/workflows/ci.yml      automated tests and linting
-```
+The repository's GitHub Actions workflow runs tests and linting on Python 3.11 and 3.12.
 
-## Current limitations
+Current limitations
 
-This is the first portfolio release, not a complete mobile penetration-testing suite. The current version does not perform dynamic analysis, emulator testing, Frida instrumentation, native-library reverse engineering, complete DEX analysis, certificate pinning verification, or full OWASP MASVS coverage.
+APKScope is not a complete mobile penetration-testing framework. It does not perform:
 
-APKScope includes a dependency-free parser for common binary Android XML manifests. Vendor-specific or malformed binary XML can still be reported as unsupported rather than silently producing an incomplete result.
+•
+dynamic analysis or Android emulator testing;
 
-The packaged-text checks are intentionally lightweight heuristics. They can miss obfuscated values and can also flag harmless configuration strings. Always inspect the evidence and verify findings against the application design.
+•
+Frida instrumentation or runtime process monitoring;
 
-## Responsible use
+•
+complete DEX disassembly or semantic code analysis;
 
-Only scan APKs that you own or have explicit permission to assess. Do not use APKScope to analyze private applications and publish their contents, and do not treat a scan report as authorization to test an application at runtime.
+•
+native-library reverse engineering;
 
-APK files are untrusted input. APKScope does not execute application code, but malformed archives can still consume system resources. Use normal operating-system permissions and avoid placing this scanner behind an internet-facing upload endpoint without adding authentication, file-size limits, timeouts, and isolation.
+•
+full certificate trust, expiry, or signature verification;
 
-Read [SECURITY.md](SECURITY.md) and [docs/ethical-use.md](docs/ethical-use.md) before using the tool with anything other than the included synthetic fixture.
+•
+complete certificate-pinning verification;
 
-## Roadmap
+•
+full network-security XML policy analysis;
 
-Planned improvements include verified APK certificate parsing, deeper DEX and native-code analysis, more precise packaged-secret rules, network-security XML content checks, and a larger set of positive and negative regression cases. Dynamic analysis, emulator integration, and Frida instrumentation remain outside this offline release and are not silently claimed as supported.
+•
+full OWASP MASVS coverage;
 
-## Project status
+•
+cloud reputation lookups or guaranteed antivirus detection.
 
-Current release: **0.3.0**
+The binary XML parser supports common Android manifests. Vendor-specific or malformed manifests may still be reported as unsupported. Packaged-text and malware-triage checks are lightweight heuristics. They can miss obfuscated content and can flag harmless strings or legitimate application behavior.
 
-This is an independent educational portfolio project. It is not affiliated with Android, Google, OWASP, or any commercial security product.
+Responsible use
 
-## License
+Only scan APKs that you own or have explicit permission to assess. Do not publish private APKs, proprietary application contents, credentials, or sensitive scan reports in public issues or pull requests.
 
-APKScope is released under the MIT License. See [LICENSE](LICENSE).
+APK files are untrusted input. APKScope does not execute application code, but malformed archives can still consume system resources. Use normal operating-system permissions. Do not place this scanner behind an internet-facing upload endpoint without authentication, file-size limits, timeouts, isolation, and a careful privacy policy.
+
+Read SECURITY.md and docs/ethical-use.md before scanning anything other than the included synthetic fixture.
+
+Roadmap
+
+Possible future improvements include verified APK certificate parsing, deeper DEX and native-code analysis, more precise packaged-secret rules, network-security XML content checks, and more positive and negative regression fixtures.
+
+Dynamic analysis, emulator integration, and Frida instrumentation are intentionally outside the scope of this offline release. They should only be added with a properly isolated and authorized Android-analysis workflow.
+
+Project status
+
+Current release: 0.3.0
+
+APKScope is an independent educational portfolio project. It is not affiliated with Android, Google, OWASP, or any commercial security product.
+
+License
+
+APKScope is released under the MIT License. See LICENSE.
+
